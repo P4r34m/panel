@@ -7,14 +7,13 @@ for root in . backend; do
     if [[ -e "$root/$f" ]]; then echo "Refusing configured tree ($root/$f)" >&2; exit 1; fi
   done
 done
-if [[ $(ulimit -Sn) -lt 15000 ]]; then ulimit -Sn 15000; fi
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 if unshare -Urn true 2>/dev/null; then
   runner=(unshare -Urn bash -ec 'ip link set lo up; exec "$@"' --)
 else
   [[ ${RUNNER_ENVIRONMENT:-} = github-hosted && $EUID != 0 ]] || exit 78
-  runner=(sudo -n unshare -n -- /bin/bash -ec '/usr/sbin/ip link set lo up; exec /usr/bin/setpriv --reuid="$1" --regid="$2" --clear-groups "${@:3}"' -- "$(id -u)" "$(id -g)")
+  runner=(sudo -n unshare -n -- /bin/bash -ec 'ulimit -n 16384; /usr/sbin/ip link set lo up; exec /usr/bin/setpriv --reuid="$1" --regid="$2" --clear-groups "${@:3}"' -- "$(id -u)" "$(id -g)")
 fi
 "${runner[@]}" env -i HOME="$work" TMPDIR="$work" PATH="$PATH" LANG=C.UTF-8 CI=true \
   PUB_CACHE="${PUB_CACHE:-$HOME/.pub-cache}" PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}" \
