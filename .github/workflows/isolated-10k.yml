@@ -1,5 +1,7 @@
 name: Isolated quality
 on:
+  push:
+    branches: [qa/isolated-10k]
   pull_request:
   merge_group:
   workflow_dispatch:
